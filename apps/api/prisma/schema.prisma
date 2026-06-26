@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Game {
+  id                 String   @id @default(cuid())
+  externalSource     String
+  externalId         String
+  slug               String   @unique
+  title              String
+  releaseYear        Int?
+  coverUrl           String?
+  summary            String?
+  summaryEs          String?
+  durationMainHours  Float?
+  aggregatedRating   Float?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  genres    GameGenre[]
+  platforms GamePlatform[]
+  library   LibraryEntry[]
+}
+
+model Genre {
+  code  String @id
+  name  String
+
+  games GameGenre[]
+}
+
+model Platform {
+  code  String @id
+  name  String
+
+  games GamePlatform[]
+}
+
+model GameGenre {
+  gameId  String
+  genreId String
+
+  game  Game  @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [code], onDelete: Cascade)
+
+  @@id([gameId, genreId])
+}
+
+model GamePlatform {
+  gameId     String
+  platformId String
+
+  game     Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  platform Platform @relation(fields: [platformId], references: [code], onDelete: Cascade)
+
+  @@id([gameId, platformId])
+}
+
+model LibraryEntry {
+  id            String   @id @default(cuid())
+  gameId        String   @unique
+  status        String   @default("BACKLOG")
+  userRating    Int?
+  hoursPlayed   Float?
+  hoursTotal    Float?
+  playingDevice String?
+  steamDeck     String?
+  priority      Int      @default(3)
+  addedAt       DateTime @default(now())
+  startedAt     DateTime?
+  completedAt   DateTime?
+  notes         String?
+  updatedAt     DateTime @updatedAt
+
+  game    Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  stores  LibraryEntryStore[]
+}
+
+model LibraryEntryStore {
+  id        String @id @default(cuid())
+  entryId   String
+  storeCode String
+
+  entry LibraryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, storeCode])
+}
+
+model IgdbCache {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  response  String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

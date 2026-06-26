@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.api
+    ports:
+      - '3001:3001'
+    environment:
+      - NODE_ENV=development
+    volumes:
+      - ../..:/app
+      - /app/node_modules
+    command: pnpm --filter @nextquest/api run dev
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.web
+    ports:
+      - '3000:3000'
+    environment:
+      - NUXT_PUBLIC_API_BASE_URL=http://api:3001/api/v1
+    volumes:
+      - ../..:/app
+      - /app/node_modules
+    command: pnpm --filter @nextquest/web run dev
+
+  db:
+    image: postgres:16-alpine
+    profiles:
+      - pg
+    environment:
+      POSTGRES_USER: nextquest
+      POSTGRES_PASSWORD: nextquest
+      POSTGRES_DB: nextquest
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

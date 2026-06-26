@@ -1,0 +1,19 @@
+# Build outputs
+dist/
+.nuxt/
+.output/
+build/
+coverage/
+
+# Dependencies
+node_modules/
+
+# Logs
+logs/
+*.log
+
+# Misc
+.DS_Store
+.env
+.env.local
+

@@ -1,0 +1,18 @@
+FROM node:20-alpine AS base
+RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+
+FROM base AS deps
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml ./
+COPY apps/api/package.json ./apps/api/
+COPY packages/shared-types/package.json ./packages/shared-types/
+COPY packages/recommender/package.json ./packages/recommender/
+COPY packages/shared-config/tsconfig/package.json ./packages/shared-config/tsconfig/
+RUN pnpm install --frozen-lockfile
+
+FROM base AS dev
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+EXPOSE 3001
+CMD ["pnpm", "--filter", "@nextquest/api", "run", "dev"]
