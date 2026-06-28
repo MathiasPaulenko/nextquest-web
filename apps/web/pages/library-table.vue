@@ -63,7 +63,7 @@
           </label>
         </div>
       </div>
-      <select v-model="sortBy" class="px-3 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none transition">
+      <select v-model="sortBy" class="pl-3 pr-8 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none transition">
         <option value="title">Titulo</option>
         <option value="rating">Nota</option>
         <option value="duration">Duracion</option>
