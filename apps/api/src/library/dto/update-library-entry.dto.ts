@@ -6,18 +6,16 @@ export class UpdateLibraryEntryDto {
   status?: string;
 
   @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(5)
-  userRating?: number;
-
-  @IsOptional()
   @IsNumber()
   hoursPlayed?: number;
 
   @IsOptional()
   @IsNumber()
   hoursTotal?: number;
+
+  @IsOptional()
+  @IsString()
+  durationSource?: string;
 
   @IsOptional()
   @IsString()
@@ -36,6 +34,14 @@ export class UpdateLibraryEntryDto {
   @IsOptional()
   @IsString()
   steamDeck?: string;
+
+  @IsOptional()
+  @IsInt()
+  releaseYear?: number;
+
+  @IsOptional()
+  @IsString()
+  title?: string;
 
   @IsOptional()
   storeCodes?: string[];

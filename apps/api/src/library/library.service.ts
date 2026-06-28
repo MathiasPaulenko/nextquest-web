@@ -1,7 +1,29 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateLibraryEntryDto } from './dto/create-library-entry.dto';
 import { UpdateLibraryEntryDto } from './dto/update-library-entry.dto';
+
+const VALID_STORE_CODES = new Set([
+  'STEAM',
+  'EPIC',
+  'GOG',
+  'GAMEPASS',
+  'PSN',
+  'XBOX',
+  'SWITCH_ESHOP',
+  'UBISOFT_CONNECT',
+  'HUMBLE',
+  'ITCH_IO',
+]);
+
+function validateStoreCodes(codes?: string[]): string[] {
+  if (!codes) return [];
+  const invalid = codes.filter(c => !VALID_STORE_CODES.has(c));
+  if (invalid.length) {
+    throw new BadRequestException({ code: 'INVALID_STORE_CODES', stores: invalid });
+  }
+  return codes;
+}
 
 const GAME_INCLUDE = {
   game: {
@@ -33,18 +55,24 @@ export class LibraryService {
       throw new ConflictException({ code: 'ALREADY_IN_LIBRARY' });
     }
 
+    const storeCodes = validateStoreCodes(dto.storeCodes);
+    const durationSource = dto.hoursTotal !== undefined && dto.durationSource === undefined
+      ? 'MANUAL'
+      : dto.durationSource;
+
     return this.prisma.libraryEntry.create({
       data: {
         gameId: dto.gameId,
         status: dto.status,
-        userRating: dto.userRating,
         hoursPlayed: dto.hoursPlayed,
         hoursTotal: dto.hoursTotal,
+        durationSource,
         playingDevice: dto.playingDevice,
+        steamDeck: dto.steamDeck,
         priority: dto.priority ?? 3,
         notes: dto.notes,
         stores: {
-          create: dto.storeCodes?.map((code) => ({ storeCode: code })) ?? [],
+          create: storeCodes.map((code) => ({ storeCode: code })),
         },
       },
       include: GAME_INCLUDE,
@@ -60,12 +88,25 @@ export class LibraryService {
     }
 
     const data: any = { ...dto };
+    if (dto.hoursTotal !== undefined && dto.durationSource === undefined) {
+      data.durationSource = 'MANUAL';
+    }
     if (dto.storeCodes) {
+      validateStoreCodes(dto.storeCodes);
       data.stores = {
         deleteMany: {},
         create: dto.storeCodes.map((code) => ({ storeCode: code })),
       };
     }
+    if (dto.releaseYear !== undefined) {
+      data.game = { update: { releaseYear: dto.releaseYear } };
+    }
+    if (dto.title !== undefined) {
+      data.game = { update: { ...(data.game?.update || {}), title: dto.title } };
+    }
+    delete data.releaseYear;
+    delete data.title;
+    delete data.storeCodes;
 
     return this.prisma.libraryEntry.update({
       where: { id: entryId },

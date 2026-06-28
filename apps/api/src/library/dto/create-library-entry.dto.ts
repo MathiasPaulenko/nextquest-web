@@ -8,18 +8,16 @@ export class CreateLibraryEntryDto {
   status: string;
 
   @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(5)
-  userRating?: number;
-
-  @IsOptional()
   @IsNumber()
   hoursPlayed?: number;
 
   @IsOptional()
   @IsNumber()
   hoursTotal?: number;
+
+  @IsOptional()
+  @IsString()
+  durationSource?: string;
 
   @IsOptional()
   @IsString()
@@ -34,6 +32,10 @@ export class CreateLibraryEntryDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsString()
+  steamDeck?: string;
 
   @IsOptional()
   storeCodes?: string[];

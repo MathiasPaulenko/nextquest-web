@@ -61,20 +61,20 @@ model GamePlatform {
 }
 
 model LibraryEntry {
-  id            String   @id @default(cuid())
-  gameId        String   @unique
-  status        String   @default("BACKLOG")
-  userRating    Int?
-  hoursPlayed   Float?
-  hoursTotal    Float?
-  playingDevice String?
-  steamDeck     String?
-  priority      Int      @default(3)
-  addedAt       DateTime @default(now())
-  startedAt     DateTime?
-  completedAt   DateTime?
-  notes         String?
-  updatedAt     DateTime @updatedAt
+  id              String   @id @default(cuid())
+  gameId          String   @unique
+  status          String   @default("BACKLOG")
+  hoursPlayed     Float?
+  hoursTotal      Float?
+  durationSource  String?
+  playingDevice   String?
+  steamDeck       String?
+  priority        Int      @default(3)
+  addedAt         DateTime @default(now())
+  startedAt       DateTime?
+  completedAt     DateTime?
+  notes           String?
+  updatedAt       DateTime @updatedAt
 
   game    Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
   stores  LibraryEntryStore[]
