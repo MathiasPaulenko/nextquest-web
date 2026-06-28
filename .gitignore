@@ -98,6 +98,7 @@ prisma/*.db-journal
 *.db-journal
 *.sqlite
 *.sqlite3
+*.backup
 
 # Docker
 *.dockerignore
