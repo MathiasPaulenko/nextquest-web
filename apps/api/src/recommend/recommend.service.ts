@@ -75,10 +75,13 @@ export class RecommendService {
 
     const entryMeta = new Map<string, { realGameId: string; durationMainHours: number | null; stores: string[]; steamDeck: string | null; coverUrl: string | null; releaseYear: number | null; summary: string | null; summaryEs: string | null; genres: string[]; platforms: string[]; aggregatedRating: number | null }>();
 
+    const effectiveDuration = (entry: typeof library[0]) => entry.hoursTotal ?? entry.game.durationMainHours ?? null;
+
     const candidates: CandidateGame[] = library.map((entry) => {
+      const duration = effectiveDuration(entry);
       entryMeta.set(entry.id, {
         realGameId: entry.gameId,
-        durationMainHours: entry.game.durationMainHours,
+        durationMainHours: duration,
         stores: entry.stores.map((s) => s.storeCode),
         steamDeck: entry.steamDeck,
         coverUrl: entry.game.coverUrl,
@@ -92,7 +95,7 @@ export class RecommendService {
       return {
         id: entry.id,
         title: entry.game.title,
-        durationMainHours: entry.game.durationMainHours,
+        durationMainHours: duration,
         genres: entry.game.genres.map((gg) => gg.genre.code as GenreCode),
         platforms: entry.game.platforms.map((gp) => gp.platform.code as PlatformCode),
         addedAt: entry.addedAt,
