@@ -32,7 +32,7 @@
         :key="game.id"
         class="group bg-slate-900/80 backdrop-blur border border-slate-800/80 rounded-2xl overflow-hidden hover:border-slate-600/80 transition-all duration-300 hover:shadow-xl hover:shadow-black/20"
       >
-        <div class="relative h-52 overflow-hidden">
+        <div class="relative h-52 overflow-hidden cursor-pointer" @click="openGame(game)">
           <img
             v-if="game.coverUrl"
             :src="game.coverUrl"
@@ -47,7 +47,7 @@
           </div>
         </div>
         <div class="p-4">
-          <h3 class="font-bold text-slate-100 truncate mb-1">{{ game.title }}</h3>
+          <h3 class="font-bold text-slate-100 truncate mb-1 hover:text-violet-400 transition cursor-pointer" @click="openGame(game)">{{ game.title }}</h3>
           <div class="flex items-center gap-3 text-xs text-slate-500 mb-3">
             <span v-if="game.releaseYear">{{ game.releaseYear }}</span>
             <span v-if="game.aggregatedRating" class="flex items-center gap-1 text-amber-400">
@@ -67,13 +67,21 @@
             <span v-if="game.genres.length > 3" class="text-[10px] text-slate-600">+{{ game.genres.length - 3 }}</span>
           </div>
           <button
-            @click="importGame(game.externalId)"
+            v-if="!game.dbId"
+            @click="importGame(game)"
             :disabled="importing === game.externalId"
             class="w-full flex items-center justify-center gap-2 py-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-600/30 rounded-xl text-sm font-semibold text-emerald-300 transition disabled:opacity-50"
           >
             <IconPlus size="sm" />
-            {{ importing === game.externalId ? 'Importando...' : 'Anadir a biblioteca' }}
+            {{ importing === game.externalId ? 'Importando...' : 'Añadir a biblioteca' }}
           </button>
+          <div v-else class="flex items-center gap-2">
+            <NuxtLink :to="`/game/${game.dbId}`" class="flex-1 flex items-center justify-center gap-2 py-2.5 bg-violet-600/20 hover:bg-violet-600/30 border border-violet-600/30 rounded-xl text-sm font-semibold text-violet-300 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              Ver detalle
+            </NuxtLink>
+            <span class="px-3 py-2.5 bg-slate-800/60 border border-slate-700/40 rounded-xl text-xs text-slate-400 font-medium">En biblioteca</span>
+          </div>
         </div>
       </div>
     </div>
@@ -93,6 +101,7 @@ import { ref } from 'vue';
 interface CatalogGame {
   id: string;
   externalId: string;
+  dbId?: string | null;
   title: string;
   slug: string;
   releaseYear: number | null;
@@ -107,6 +116,7 @@ interface CatalogGame {
 }
 
 const { fetchApi } = useApi();
+const libraryStore = useLibraryStore();
 
 const query = ref('');
 const results = ref<CatalogGame[]>([]);
@@ -130,15 +140,27 @@ async function handleSearch() {
   }
 }
 
-async function importGame(externalId: string) {
-  importing.value = externalId;
+async function importGame(game: CatalogGame) {
+  importing.value = game.externalId;
   try {
-    await fetchApi(`/catalog/import/${externalId}`, { method: 'POST' });
-    alert('Juego importado correctamente');
+    const imported = await fetchApi<CatalogGame>(`/catalog/import/${game.externalId}`, { method: 'POST' });
+    const dbId = imported?.id || imported?.dbId;
+    if (dbId) {
+      await libraryStore.addEntry(dbId, 'BACKLOG');
+      game.dbId = dbId;
+    }
   } catch (err) {
     alert(err instanceof Error ? err.message : 'Error al importar');
   } finally {
     importing.value = null;
+  }
+}
+
+async function openGame(game: CatalogGame) {
+  if (game.dbId) {
+    navigateTo(`/game/${game.dbId}`);
+  } else {
+    navigateTo(`/preview/${game.externalId}`);
   }
 }
 </script>
