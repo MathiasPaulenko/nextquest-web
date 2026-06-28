@@ -11,6 +11,10 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
           Vista tabla
         </NuxtLink>
+        <NuxtLink to="/stats" class="flex items-center gap-1.5 text-sm text-slate-400 hover:text-violet-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          Estadísticas
+        </NuxtLink>
         <NuxtLink to="/search" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-900/30 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
           Anadir juego
@@ -44,9 +48,13 @@
             : 'bg-slate-900/60 text-slate-400 border-slate-800/60 hover:border-slate-600 hover:text-slate-200',
         ]"
       >
-        <span class="w-2 h-2 rounded-full" :class="statusColor(status)" />
-        {{ statusLabel(status) }}
-        <span v-if="countByStatus[status]" class="text-xs font-bold px-2 py-0.5 rounded-lg"
+        <span class="w-2 h-2 rounded-full" :class="status === 'ALL' ? 'bg-violet-400' : statusColor(status)" />
+        {{ status === 'ALL' ? 'Todos' : statusLabel(status) }}
+        <span v-if="status === 'ALL'" class="text-xs font-bold px-2 py-0.5 rounded-lg"
+              :class="library.activeTab === status ? 'bg-slate-700 text-slate-200' : 'bg-slate-800 text-slate-500'">
+          {{ countAll }}
+        </span>
+        <span v-else-if="countByStatus[status]" class="text-xs font-bold px-2 py-0.5 rounded-lg"
               :class="library.activeTab === status ? 'bg-slate-700 text-slate-200' : 'bg-slate-800 text-slate-500'">
           {{ countByStatus[status] }}
         </span>
@@ -145,9 +153,9 @@
 
           <!-- Stats -->
           <div class="flex items-center gap-3 text-xs text-slate-500 mb-4">
-            <span v-if="entry.userRating" class="flex items-center gap-1 text-amber-400">
+            <span v-if="entry.game.aggregatedRating" class="flex items-center gap-1 text-amber-400">
               <IconStar size="sm" />
-              {{ entry.userRating }}/10
+              {{ (entry.game.aggregatedRating / 10).toFixed(1) }}/10
             </span>
             <span v-if="entry.hoursTotal" class="flex items-center gap-1">
               <IconClock size="sm" />
@@ -163,7 +171,7 @@
                 @change="library.updateEntry(entry.id, { status: entry.status })"
                 class="w-full px-2.5 pr-8 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300 focus:border-violet-500/50 focus:outline-none transition appearance-none"
               >
-                <option v-for="s in library.STATUSES" :key="s" :value="s">{{ statusLabel(s) }}</option>
+                <option v-for="s in ['BACKLOG', 'IN_PROGRESS', 'COMPLETED', 'ABANDONED', 'WISHLIST', 'OCCASIONAL']" :key="s" :value="s">{{ statusLabel(s) }}</option>
               </select>
               <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </div>
@@ -185,8 +193,10 @@
 import { computed, onMounted, watch } from 'vue';
 import { useLibraryStore } from '../stores/library.store';
 import { LibraryStatusConfig } from '@nextquest/shared-types';
+import { useStoreLabel } from '../composables/useStoreLabel';
 
 const library = useLibraryStore();
+const { storeLabel } = useStoreLabel();
 
 function statusLabel(status: string) {
   return LibraryStatusConfig[status]?.label ?? status;
@@ -200,18 +210,9 @@ function statusBadgeClass(status: string) {
   return LibraryStatusConfig[status]?.badge ?? 'bg-slate-800/80 text-slate-300';
 }
 
-function storeLabel(code: string) {
-  switch (code.toUpperCase()) {
-    case 'STEAM': return 'Steam';
-    case 'GOG': return 'GOG';
-    case 'EPIC': return 'Epic';
-    case 'GAMEPASS': return 'GamePass';
-    case 'PSN': return 'PSN';
-    case 'XBOX': return 'Xbox';
-    case 'SWITCH_ESHOP': return 'Switch';
-    default: return code;
-  }
-}
+const countAll = computed(() => {
+  return library.entries.filter(e => e.status !== 'WISHLIST').length;
+});
 
 const countByStatus = computed(() => {
   const counts: Record<string, number> = {};

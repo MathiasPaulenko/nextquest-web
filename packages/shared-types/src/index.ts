@@ -4,6 +4,7 @@ export enum LibraryStatus {
   COMPLETED = 'COMPLETED',
   ABANDONED = 'ABANDONED',
   WISHLIST = 'WISHLIST',
+  OCCASIONAL = 'OCCASIONAL',
 }
 
 export enum GenreCode {
@@ -83,6 +84,7 @@ export const LibraryStatusConfig: Record<string, { label: string; color: string;
   COMPLETED: { label: 'Completados', color: 'bg-violet-400', badge: 'bg-violet-900/60 text-violet-200 border border-violet-500/30' },
   ABANDONED: { label: 'Abandonados', color: 'bg-red-400', badge: 'bg-red-900/60 text-red-200 border border-red-500/30' },
   WISHLIST: { label: 'Wishlist', color: 'bg-amber-400', badge: 'bg-amber-900/60 text-amber-200 border border-amber-500/30' },
+  OCCASIONAL: { label: 'Ocasional', color: 'bg-teal-400', badge: 'bg-teal-900/60 text-teal-200 border border-teal-500/30' },
 } as const;
 
 export const PresetLabels: Record<PresetCode, string> = {
