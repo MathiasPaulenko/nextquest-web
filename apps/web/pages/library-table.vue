@@ -63,15 +63,18 @@
           </label>
         </div>
       </div>
-      <select v-model="sortBy" class="pl-3 pr-8 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none transition">
-        <option value="title">Titulo</option>
-        <option value="rating">Nota</option>
-        <option value="duration">Duracion</option>
-        <option value="ratio">Ratio</option>
-        <option value="year">Año</option>
-        <option value="status">Estado</option>
-        <option value="store">Tienda</option>
-      </select>
+      <div class="relative">
+        <select v-model="sortBy" class="pl-3 pr-10 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none transition appearance-none">
+          <option value="title">Titulo</option>
+          <option value="rating">Nota</option>
+          <option value="duration">Duracion</option>
+          <option value="ratio">Ratio</option>
+          <option value="year">Año</option>
+          <option value="status">Estado</option>
+          <option value="store">Tienda</option>
+        </select>
+        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+      </div>
     </div>
 
     <!-- Loading skeleton -->
