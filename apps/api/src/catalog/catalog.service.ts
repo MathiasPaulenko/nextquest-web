@@ -22,6 +22,7 @@ export interface CatalogGame {
   aggregatedRating: number | null;
   genres: { code: string; name: string }[];
   platforms: { code: string; name: string }[];
+  dbId?: string | null;
 }
 
 @Injectable()
@@ -34,7 +35,17 @@ export class CatalogService {
 
   async search(query: string): Promise<CatalogGame[]> {
     const igdbGames = await this.igdb.searchGames(query);
-    return igdbGames.map((g) => this.mapIGDBToCatalog(g));
+    const results = igdbGames.map((g) => this.mapIGDBToCatalog(g));
+    const externalIds = results.map((r) => r.externalId);
+    const existing = await this.prisma.game.findMany({
+      where: { externalId: { in: externalIds }, externalSource: 'IGDB' },
+      select: { id: true, externalId: true },
+    });
+    const idMap = new Map(existing.map((g) => [g.externalId, g.id]));
+    for (const r of results) {
+      r.dbId = idMap.get(r.externalId) ?? null;
+    }
+    return results;
   }
 
   async importGame(igdbId: number): Promise<CatalogGame> {
@@ -107,6 +118,39 @@ export class CatalogService {
     }
 
     return base;
+  }
+
+  async previewByIgdbId(igdbId: number): Promise<any | null> {
+    const igdbData = await this.igdb.getGameById(igdbId);
+    if (!igdbData) return null;
+
+    const existing = await this.prisma.game.findFirst({
+      where: { externalId: String(igdbId), externalSource: 'IGDB' },
+      include: GAME_INCLUDE,
+    });
+
+    if (existing) {
+      const base = this.mapDbToCatalog(existing);
+      return { ...base, igdb: igdbData };
+    }
+
+    const preview: CatalogGame = {
+      id: String(igdbData.id),
+      externalId: String(igdbData.id),
+      dbId: null,
+      title: igdbData.name,
+      slug: igdbData.slug,
+      releaseYear: igdbData.first_release_date ? new Date(igdbData.first_release_date * 1000).getFullYear() : null,
+      coverUrl: igdbData.cover ? `https:${igdbData.cover.url.replace('t_thumb', 't_cover_big')}` : null,
+      summary: igdbData.summary || null,
+      summaryEs: null,
+      durationMainHours: null,
+      aggregatedRating: igdbData.aggregated_rating || null,
+      genres: (igdbData.genres || []).map((g) => ({ code: this.mapGenreName(g.name), name: g.name })),
+      platforms: (igdbData.platforms || []).map((p) => ({ code: this.mapPlatformName(p.name), name: p.name })),
+    };
+
+    return { ...preview, igdb: igdbData };
   }
 
   private async saveGame(igdbGame: IGDBGame): Promise<CatalogGame> {
@@ -187,11 +231,25 @@ export class CatalogService {
   }
 
   private buildGenreMap(genres: { id: number; name: string }[]): { code: string; name: string }[] {
-    return genres.map((g) => ({ code: this.mapGenreName(g.name), name: g.name }));
+    const map = new Map<string, string>();
+    for (const g of genres) {
+      const code = this.mapGenreName(g.name);
+      if (!map.has(code)) {
+        map.set(code, g.name);
+      }
+    }
+    return Array.from(map.entries()).map(([code, name]) => ({ code, name }));
   }
 
   private buildPlatformMap(platforms: { id: number; name: string }[]): { code: string; name: string }[] {
-    return platforms.map((p) => ({ code: this.mapPlatformName(p.name), name: p.name }));
+    const map = new Map<string, string>();
+    for (const p of platforms) {
+      const code = this.mapPlatformName(p.name);
+      if (!map.has(code)) {
+        map.set(code, p.name);
+      }
+    }
+    return Array.from(map.entries()).map(([code, name]) => ({ code, name }));
   }
 
   private mapGenreName(name: string): string {

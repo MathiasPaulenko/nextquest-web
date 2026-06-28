@@ -15,7 +15,7 @@ import { GenreCode, PlatformCode, PresetCode } from '@nextquest/shared-types';
 export class RecommendService {
   constructor(private prisma: PrismaService) {}
 
-  async getRecommendations(presetCode: PresetCode): Promise<(RankedGame & { durationMainHours: number | null; stores: string[]; steamDeck: string | null; coverUrl: string | null; releaseYear: number | null; summary: string | null; summaryEs: string | null; genres: string[]; platforms: string[]; aggregatedRating: number | null })[]> {
+  async getRecommendations(presetCode: PresetCode): Promise<(RankedGame & { realGameId: string | null; durationMainHours: number | null; stores: string[]; steamDeck: string | null; coverUrl: string | null; releaseYear: number | null; summary: string | null; summaryEs: string | null; genres: string[]; platforms: string[]; aggregatedRating: number | null })[]> {
     const preset = PRESETS[presetCode];
 
     const library = await this.prisma.libraryEntry.findMany({
@@ -56,7 +56,7 @@ export class RecommendService {
         const code = gg.genre.code;
         if (!genreCounts[code]) genreCounts[code] = { count: 0, totalRating: 0 };
         genreCounts[code].count++;
-        if (entry.userRating) genreCounts[code].totalRating += entry.userRating;
+        if (entry.game.aggregatedRating) genreCounts[code].totalRating += entry.game.aggregatedRating / 10;
       }
     }
 
@@ -73,10 +73,11 @@ export class RecommendService {
 
     const avoidedGenres: GenreCode[] = [];
 
-    const entryMeta = new Map<string, { durationMainHours: number | null; stores: string[]; steamDeck: string | null; coverUrl: string | null; releaseYear: number | null; summary: string | null; summaryEs: string | null; genres: string[]; platforms: string[]; aggregatedRating: number | null }>();
+    const entryMeta = new Map<string, { realGameId: string; durationMainHours: number | null; stores: string[]; steamDeck: string | null; coverUrl: string | null; releaseYear: number | null; summary: string | null; summaryEs: string | null; genres: string[]; platforms: string[]; aggregatedRating: number | null }>();
 
     const candidates: CandidateGame[] = library.map((entry) => {
       entryMeta.set(entry.id, {
+        realGameId: entry.gameId,
         durationMainHours: entry.game.durationMainHours,
         stores: entry.stores.map((s) => s.storeCode),
         steamDeck: entry.steamDeck,
@@ -124,6 +125,7 @@ export class RecommendService {
       const meta = entryMeta.get(r.gameId);
       return {
         ...r,
+        realGameId: meta?.realGameId ?? null,
         durationMainHours: meta?.durationMainHours ?? null,
         stores: meta?.stores ?? [],
         steamDeck: meta?.steamDeck ?? null,

@@ -26,6 +26,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       httpStatus: status,
     };
 
+    console.error('[AllExceptionsFilter]', exception);
+
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const res = exception.getResponse();

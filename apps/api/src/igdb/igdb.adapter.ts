@@ -46,9 +46,9 @@ export interface IGDBGame {
     region?: number;
     human?: string;
   }[];
-  dlcs?: { id: number; name: string }[];
-  expansions?: { id: number; name: string }[];
-  similar_games?: { id: number; name: string }[];
+  dlcs?: { id: number; name: string; cover?: { url: string }; first_release_date?: number }[];
+  expansions?: { id: number; name: string; cover?: { url: string }; first_release_date?: number }[];
+  similar_games?: { id: number; name: string; cover?: { url: string }; first_release_date?: number }[];
   franchise?: { id: number; name: string };
   franchises?: { id: number; name: string }[];
   parent_game?: { id: number; name: string };
@@ -109,7 +109,7 @@ export class IGDBAdapter {
     const token = await this.igdbService.getAccessToken();
     const clientId = this.igdbService.getClientId();
 
-    const body = `fields name,slug,first_release_date,cover.url,summary,storyline,total_rating,aggregated_rating,rating,genres.id,genres.name,platforms.id,platforms.name,game_modes.id,game_modes.name,themes.id,themes.name,player_perspectives.id,player_perspectives.name,keywords.id,keywords.name,involved_companies.company.id,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,game_engines.id,game_engines.name,screenshots.id,screenshots.url,videos.id,videos.name,videos.video_id,websites.id,websites.url,websites.category,age_ratings.id,age_ratings.category,age_ratings.rating,release_dates.id,release_dates.date,release_dates.platform.id,release_dates.platform.name,release_dates.region,dlcs.id,dlcs.name,expansions.id,expansions.name,similar_games.id,similar_games.name,franchise.id,franchise.name,parent_game.id,parent_game.name,hypes,follows; where id = ${igdbId};`;
+    const body = `fields name,slug,first_release_date,cover.url,summary,storyline,total_rating,aggregated_rating,rating,genres.id,genres.name,platforms.id,platforms.name,game_modes.id,game_modes.name,themes.id,themes.name,player_perspectives.id,player_perspectives.name,keywords.id,keywords.name,involved_companies.company.id,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,game_engines.id,game_engines.name,screenshots.id,screenshots.url,videos.id,videos.name,videos.video_id,websites.id,websites.url,websites.category,age_ratings.id,age_ratings.category,age_ratings.rating,release_dates.id,release_dates.date,release_dates.platform.id,release_dates.platform.name,release_dates.region,dlcs.id,dlcs.name,dlcs.cover.url,dlcs.first_release_date,expansions.id,expansions.name,expansions.cover.url,expansions.first_release_date,similar_games.id,similar_games.name,similar_games.cover.url,similar_games.first_release_date,franchise.id,franchise.name,parent_game.id,parent_game.name,hypes,follows; where id = ${igdbId};`;
 
     const response = await fetch(`${this.baseUrl}/games`, {
       method: 'POST',

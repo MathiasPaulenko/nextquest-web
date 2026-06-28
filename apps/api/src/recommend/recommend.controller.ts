@@ -18,7 +18,7 @@ export class RecommendController {
 
     const ranked = await this.recommendService.getRecommendations(presetCode);
     return ranked.map((r) => ({
-      gameId: r.gameId,
+      gameId: r.realGameId ?? r.gameId,
       title: r.title,
       score: r.score,
       factors: r.factors,

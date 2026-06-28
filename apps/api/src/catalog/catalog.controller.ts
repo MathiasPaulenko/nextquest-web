@@ -37,4 +37,13 @@ export class CatalogController {
     }
     return detail;
   }
+
+  @Get('preview/:igdbId')
+  async preview(@Param('igdbId') igdbId: string) {
+    const detail = await this.catalogService.previewByIgdbId(Number(igdbId));
+    if (!detail) {
+      return { code: 'GAME_NOT_FOUND', httpStatus: 404 };
+    }
+    return detail;
+  }
 }
