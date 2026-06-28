@@ -1,6 +1,28 @@
 <template>
-  <div v-if="loading" class="flex items-center justify-center py-24">
-    <IconSpinner class="w-8 h-8 text-violet-400" />
+  <!-- Skeleton loading -->
+  <div v-if="loading" class="max-w-6xl mx-auto pb-16">
+    <div class="mb-4 px-4">
+      <div class="h-4 w-24 bg-slate-800 rounded animate-pulse"></div>
+    </div>
+    <div class="flex flex-col lg:flex-row gap-8 px-4 mb-10">
+      <div class="shrink-0 mx-auto lg:mx-0">
+        <div class="w-56 lg:w-64 aspect-[3/4] rounded-xl bg-slate-800/60 animate-pulse"></div>
+      </div>
+      <div class="flex-1 min-w-0 space-y-4">
+        <div class="h-9 w-2/3 bg-slate-800 rounded animate-pulse"></div>
+        <div class="flex gap-2">
+          <div class="h-5 w-16 bg-slate-800 rounded animate-pulse"></div>
+          <div class="h-5 w-20 bg-slate-800 rounded animate-pulse"></div>
+        </div>
+        <div class="h-24 w-full bg-slate-800/60 rounded-xl animate-pulse"></div>
+        <div class="flex gap-2">
+          <div class="h-6 w-20 bg-slate-800 rounded animate-pulse"></div>
+          <div class="h-6 w-24 bg-slate-800 rounded animate-pulse"></div>
+          <div class="h-6 w-16 bg-slate-800 rounded animate-pulse"></div>
+        </div>
+        <div class="h-24 w-full bg-slate-800/40 rounded-xl animate-pulse"></div>
+      </div>
+    </div>
   </div>
 
   <div v-else-if="error" class="text-center py-24">
@@ -22,9 +44,9 @@
     <!-- ===== HERO ===== -->
     <div class="flex flex-col lg:flex-row gap-8 px-4 mb-10">
       <!-- Cover -->
-      <div class="shrink-0 mx-auto lg:mx-0">
-        <div class="w-56 lg:w-64 rounded-xl overflow-hidden border border-slate-700/50 bg-slate-900 shadow-2xl shadow-black/40">
-          <img v-if="game.coverUrl" :src="game.coverUrl" :alt="game.title" class="w-full h-auto object-cover" />
+      <div class="shrink-0 mx-auto lg:mx-0 group">
+        <div class="w-56 lg:w-64 rounded-xl overflow-hidden border border-slate-700/50 bg-slate-900 shadow-2xl shadow-black/40 transition-all duration-300 group-hover:shadow-violet-900/30 group-hover:border-violet-700/40">
+          <img v-if="game.coverUrl" :src="game.coverUrl" :alt="game.title" class="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-105" />
           <div v-else class="w-full aspect-[3/4] flex items-center justify-center bg-slate-800">
             <IconPlay size="lg" class="text-slate-600" />
           </div>
@@ -57,17 +79,8 @@
               <IconStar size="sm" class="text-amber-400" />
             </div>
             <div>
-              <div class="text-lg font-bold text-amber-400 leading-none">{{ Math.round(game.aggregatedRating) }}</div>
-              <div class="text-[10px] text-slate-500 uppercase tracking-wider mt-0.5">Tu nota</div>
-            </div>
-          </div>
-          <div v-if="igdb?.total_rating" class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700/50 flex items-center justify-center">
-              <IconStar size="sm" class="text-slate-400" />
-            </div>
-            <div>
-              <div class="text-lg font-bold text-slate-300 leading-none">{{ Math.round(igdb.total_rating) }}</div>
-              <div class="text-[10px] text-slate-500 uppercase tracking-wider mt-0.5">IGDB</div>
+              <div class="text-lg font-bold text-amber-400 leading-none">{{ (game.aggregatedRating / 10).toFixed(1) }}</div>
+              <div class="text-[10px] text-slate-500 uppercase tracking-wider mt-0.5">Nota</div>
             </div>
           </div>
           <div v-if="game.releaseYear" class="flex items-center gap-2.5">
@@ -125,6 +138,101 @@
       </div>
     </div>
 
+    <!-- Añadir a biblioteca (si no está) -->
+    <div v-if="!libraryEntry && game" class="px-4 mb-6">
+      <div class="max-w-md mx-auto rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+        <button
+          v-if="!showAddForm"
+          @click="showAddForm = true"
+          class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-sm transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Añadir a mi biblioteca
+        </button>
+
+        <div v-else class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Estado</label>
+              <select v-model="newEntryStatus" class="w-full px-2 py-1.5 bg-slate-950 border border-slate-800 rounded text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none">
+                <option value="BACKLOG">Pendiente</option>
+                <option value="IN_PROGRESS">Jugando</option>
+                <option value="COMPLETED">Completado</option>
+                <option value="ABANDONED">Abandonado</option>
+                <option value="WISHLIST">Wishlist</option>
+                <option value="OCCASIONAL">Ocasional</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Duración (h)</label>
+              <input
+                v-model.number="newEntryHoursTotal"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="Manual"
+                class="w-full px-2 py-1.5 bg-slate-950 border border-slate-800 rounded text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Tiendas</label>
+            <div class="flex flex-wrap gap-2">
+              <label v-for="code in STORE_CODES" :key="code" class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 text-xs text-slate-400 cursor-pointer hover:bg-slate-900 transition">
+                <input
+                  v-model="newEntryStores"
+                  type="checkbox"
+                  :value="code"
+                  class="w-3.5 h-3.5 rounded border-slate-700 bg-slate-900 text-violet-500 focus:ring-violet-500/50"
+                />
+                {{ storeLabel(code) }}
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Steam Deck</label>
+              <select v-model="newEntrySteamDeck" class="w-full px-2 py-1.5 bg-slate-950 border border-slate-800 rounded text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none">
+                <option value="">-</option>
+                <option value="Si">Sí</option>
+                <option value="No">No</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Comentario</label>
+            <textarea
+              v-model="newEntryNotes"
+              rows="2"
+              placeholder="Notas sobre el juego..."
+              class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder-slate-600 focus:border-violet-500/50 focus:outline-none resize-y"
+            ></textarea>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button
+              @click="addToLibrary"
+              :disabled="adding"
+              class="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-sm transition-colors"
+            >
+              <IconSpinner v-if="adding" class="w-4 h-4" />
+              <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              {{ adding ? 'Añadiendo...' : 'Añadir' }}
+            </button>
+            <button
+              @click="showAddForm = false"
+              class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition-colors"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== MAIN CONTENT GRID ===== -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 px-4">
       <!-- Left column (wide) -->
@@ -142,21 +250,48 @@
           </div>
         </section>
 
-        <!-- Notas personales destacadas -->
-        <section v-if="libraryEntry?.notes" class="p-5 rounded-xl bg-amber-950/15 border border-amber-800/25">
-          <div class="flex items-center gap-2 mb-3">
-            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-            <h2 class="text-sm font-bold text-amber-400 uppercase tracking-wider">Tus notas</h2>
+        <!-- Notas personales destacadas (editable) -->
+        <section v-if="libraryEntry" class="p-5 rounded-xl bg-amber-950/15 border border-amber-800/25">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              <h2 class="text-sm font-bold text-amber-400 uppercase tracking-wider">Tus notas</h2>
+            </div>
+            <span v-if="savingField" class="text-xs text-slate-500 flex items-center gap-1">
+              <IconSpinner class="w-3 h-3" /> Guardando...
+            </span>
+            <span v-if="savedFlash" class="text-xs text-emerald-400 flex items-center gap-1">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Guardado
+            </span>
           </div>
-          <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">{{ libraryEntry.notes }}</p>
+          <textarea
+            v-model="libraryEntry.notes"
+            rows="3"
+            placeholder="Escribe tus notas sobre el juego..."
+            class="w-full px-3 py-2 bg-slate-950/60 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder-slate-600 focus:border-amber-600/50 focus:outline-none transition resize-y"
+            @change="saveLibraryField('notes', libraryEntry.notes)"
+          ></textarea>
+        </section>
+
+        <!-- Artworks -->
+        <section v-if="igdb?.artworks?.length">
+          <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">Ilustraciones</h2>
+          <div class="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 md:overflow-visible">
+            <div v-for="a in igdb.artworks.slice(0, 6)" :key="a.id"
+                 class="shrink-0 w-[85%] sm:w-[70%] md:w-auto aspect-video rounded-lg overflow-hidden border border-slate-800 bg-slate-900 hover:border-slate-600 transition-colors cursor-pointer snap-start"
+                 @click="openLightbox(artworkUrl(a.url).replace('t_thumb', 't_original'))">
+              <img :src="artworkUrl(a.url)" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+            </div>
+          </div>
         </section>
 
         <!-- Screenshots -->
         <section v-if="igdb?.screenshots?.length">
           <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">Capturas de pantalla</h2>
-          <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-            <div v-for="s in igdb.screenshots.slice(0, 6)" :key="s.id"
-                 class="aspect-video rounded-lg overflow-hidden border border-slate-800 bg-slate-900 hover:border-slate-600 transition-colors cursor-pointer"
+          <div class="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 md:overflow-visible">
+            <div v-for="s in igdb.screenshots.slice(0, 8)" :key="s.id"
+                 class="shrink-0 w-[85%] sm:w-[70%] md:w-auto aspect-video rounded-lg overflow-hidden border border-slate-800 bg-slate-900 hover:border-slate-600 transition-colors cursor-pointer snap-start"
                  @click="openLightbox(screenshotUrl(s.url).replace('t_screenshot_big', 't_original'))">
               <img :src="screenshotUrl(s.url)" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
             </div>
@@ -175,40 +310,40 @@
         </section>
 
         <!-- DLCs & Expansiones -->
-        <section v-if="igdb?.dlcs?.length || igdb?.expansions?.length" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div v-if="igdb?.dlcs?.length" class="p-4 rounded-xl bg-slate-900/50 border border-slate-800/60">
-            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">DLCs</h2>
-            <ul class="space-y-1.5">
-              <li v-for="d in igdb.dlcs" :key="d.id" class="text-sm text-slate-300 flex items-center gap-2">
-                <span class="w-1 h-1 rounded-full bg-violet-400 shrink-0"></span>
-                {{ d.name }}
-              </li>
-            </ul>
+        <section v-if="igdb?.dlcs?.length || igdb?.expansions?.length" class="space-y-6">
+          <div v-if="igdb?.dlcs?.length">
+            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">DLCs</h2>
+            <div class="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory">
+              <div v-for="d in igdb.dlcs" :key="d.id"
+                   class="shrink-0 w-32 snap-start group cursor-pointer"
+                   @click="navigateToRelated(d.id, d.name)">
+                <div class="aspect-[3/4] rounded-lg overflow-hidden border border-slate-800 bg-slate-900 transition-all duration-300 group-hover:border-violet-700/40 group-hover:shadow-violet-900/20">
+                  <img v-if="relatedCoverUrl(d.cover?.url)" :src="relatedCoverUrl(d.cover?.url)!" :alt="d.name" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                  <div v-else class="w-full h-full flex items-center justify-center bg-slate-800">
+                    <IconPlay size="sm" class="text-slate-600" />
+                  </div>
+                </div>
+                <p class="mt-1.5 text-xs text-slate-300 font-medium line-clamp-2 leading-tight">{{ d.name }}</p>
+                <p v-if="relatedYear(d.first_release_date)" class="text-[10px] text-slate-500">{{ relatedYear(d.first_release_date) }}</p>
+              </div>
+            </div>
           </div>
-          <div v-if="igdb?.expansions?.length" class="p-4 rounded-xl bg-slate-900/50 border border-slate-800/60">
-            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Expansiones</h2>
-            <ul class="space-y-1.5">
-              <li v-for="e in igdb.expansions" :key="e.id" class="text-sm text-slate-300 flex items-center gap-2">
-                <span class="w-1 h-1 rounded-full bg-sky-400 shrink-0"></span>
-                {{ e.name }}
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        <!-- Juegos similares -->
-        <section v-if="igdb?.similar_games?.length">
-          <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">Juegos similares</h2>
-          <div class="flex flex-wrap gap-2">
-            <span v-for="s in igdb.similar_games" :key="s.id" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800/60 text-slate-300 border border-slate-700/40 hover:border-slate-600 cursor-default transition-colors">{{ s.name }}</span>
-          </div>
-        </section>
-
-        <!-- Tags / Keywords -->
-        <section v-if="igdb?.keywords?.length">
-          <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">Tags</h2>
-          <div class="flex flex-wrap gap-1.5">
-            <span v-for="k in igdb.keywords" :key="k.id" class="text-xs px-2.5 py-1 rounded-md bg-slate-900/40 text-slate-500 border border-slate-800 hover:text-slate-400 transition-colors">{{ k.name }}</span>
+          <div v-if="igdb?.expansions?.length">
+            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">Expansiones</h2>
+            <div class="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory">
+              <div v-for="e in igdb.expansions" :key="e.id"
+                   class="shrink-0 w-32 snap-start group cursor-pointer"
+                   @click="navigateToRelated(e.id, e.name)">
+                <div class="aspect-[3/4] rounded-lg overflow-hidden border border-slate-800 bg-slate-900 transition-all duration-300 group-hover:border-sky-700/40 group-hover:shadow-sky-900/20">
+                  <img v-if="relatedCoverUrl(e.cover?.url)" :src="relatedCoverUrl(e.cover?.url)!" :alt="e.name" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                  <div v-else class="w-full h-full flex items-center justify-center bg-slate-800">
+                    <IconPlay size="sm" class="text-slate-600" />
+                  </div>
+                </div>
+                <p class="mt-1.5 text-xs text-slate-300 font-medium line-clamp-2 leading-tight">{{ e.name }}</p>
+                <p v-if="relatedYear(e.first_release_date)" class="text-[10px] text-slate-500">{{ relatedYear(e.first_release_date) }}</p>
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -217,11 +352,41 @@
       <div class="space-y-6">
         <!-- Tu biblioteca -->
         <div v-if="libraryEntry" class="p-5 rounded-xl bg-slate-900/50 border border-slate-800/60">
-          <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Tu biblioteca</h2>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider">Tu biblioteca</h2>
+            <button
+              @click="removeFromLibrary"
+              :disabled="removing"
+              class="text-red-400 hover:text-red-300 transition disabled:opacity-50"
+              title="Eliminar de la biblioteca"
+            >
+              <svg v-if="!removing" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <IconSpinner v-else class="w-4 h-4" />
+            </button>
+          </div>
           <div class="space-y-3">
+            <!-- Estado (editable) -->
             <div class="flex items-center justify-between">
               <span class="text-xs text-slate-500">Estado</span>
-              <span :class="`text-xs px-2 py-0.5 rounded-md border ${statusColor(libraryEntry.status)}`">{{ statusLabel(libraryEntry.status) }}</span>
+              <select
+                v-model="libraryEntry.status"
+                class="text-xs px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-slate-300 focus:border-violet-500/50 focus:outline-none transition"
+                @change="saveLibraryField('status', libraryEntry.status)"
+              >
+                <option value="BACKLOG">Pendiente</option>
+                <option value="IN_PROGRESS">Jugando</option>
+                <option value="COMPLETED">Completado</option>
+                <option value="ABANDONED">Abandonado</option>
+                <option value="WISHLIST">Wishlist</option>
+                <option value="OCCASIONAL">Ocasional</option>
+              </select>
+            </div>
+            <!-- Nota (from IGDB/RAWG) -->
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">Nota</span>
+              <span class="text-sm text-amber-400 font-semibold">
+                {{ game.aggregatedRating ? (game.aggregatedRating / 10).toFixed(1) : '-' }}
+              </span>
             </div>
             <div v-if="libraryEntry.steamDeck === 'Si'" class="flex items-center justify-between">
               <span class="text-xs text-slate-500">Steam Deck</span>
@@ -230,9 +395,28 @@
                 Compatible
               </span>
             </div>
-            <div v-if="libraryEntry.hoursTotal !== null && libraryEntry.hoursTotal !== undefined" class="flex items-center justify-between">
+            <!-- Horas totales (editable) -->
+            <div class="flex items-center justify-between">
               <span class="text-xs text-slate-500">Horas totales</span>
-              <span class="text-sm text-slate-300">{{ libraryEntry.hoursTotal }}h</span>
+              <div class="flex items-center gap-2">
+                <input
+                  v-model.number="libraryEntry.hoursTotal"
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="-"
+                  class="w-16 px-1.5 py-1 bg-slate-950 border border-slate-800 rounded text-right text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none transition"
+                  @change="saveLibraryField('hoursTotal', libraryEntry.hoursTotal)"
+                />
+                <span class="text-xs text-slate-500">h</span>
+                <span
+                  v-if="libraryEntry.durationSource"
+                  class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400"
+                  :title="`Duración: ${libraryEntry.durationSource}`"
+                >
+                  {{ libraryEntry.durationSource === 'MANUAL' ? 'M' : libraryEntry.durationSource === 'HLTB' ? 'H' : libraryEntry.durationSource }}
+                </span>
+              </div>
             </div>
             <div v-if="libraryEntry.playingDevice" class="flex items-center justify-between">
               <span class="text-xs text-slate-500">Dispositivo</span>
@@ -313,6 +497,37 @@
       </div>
     </div>
 
+    <!-- ===== FULL WIDTH SECTIONS ===== -->
+    <div class="px-4 mt-8 space-y-8">
+
+      <!-- Juegos similares -->
+      <section v-if="igdb?.similar_games?.length">
+        <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">Juegos similares</h2>
+        <div class="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory">
+          <div v-for="s in igdb.similar_games.slice(0, 12)" :key="s.id"
+               class="shrink-0 w-32 snap-start group cursor-pointer"
+               @click="navigateToRelated(s.id, s.name)">
+            <div class="aspect-[3/4] rounded-lg overflow-hidden border border-slate-800 bg-slate-900 transition-all duration-300 group-hover:border-violet-700/40 group-hover:shadow-violet-900/20">
+              <img v-if="relatedCoverUrl(s.cover?.url)" :src="relatedCoverUrl(s.cover?.url)!" :alt="s.name" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+              <div v-else class="w-full h-full flex items-center justify-center bg-slate-800">
+                <IconPlay size="sm" class="text-slate-600" />
+              </div>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-300 font-medium line-clamp-2 leading-tight">{{ s.name }}</p>
+            <p v-if="relatedYear(s.first_release_date)" class="text-[10px] text-slate-500">{{ relatedYear(s.first_release_date) }}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tags / Keywords -->
+      <section v-if="igdb?.keywords?.length">
+        <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">Tags</h2>
+        <div class="flex flex-wrap gap-1.5">
+          <span v-for="k in igdb.keywords" :key="k.id" class="text-xs px-2.5 py-1 rounded-md bg-slate-900/40 text-slate-500 border border-slate-800 hover:text-slate-400 transition-colors">{{ k.name }}</span>
+        </div>
+      </section>
+    </div>
+
     <!-- Lightbox -->
     <Teleport to="body">
       <div v-if="lightboxUrl"
@@ -331,6 +546,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
+import { useStoreLabel } from '../../composables/useStoreLabel';
+import { useToast } from '../../composables/useToast';
 
 interface IGDBData {
   storyline?: string;
@@ -350,17 +567,17 @@ interface IGDBData {
   websites?: { id: number; url: string; category: number }[];
   age_ratings?: { id: number; category: number; rating: number }[];
   release_dates?: { id: number; date?: number; platform?: { id: number; name: string }; region?: number; human?: string }[];
-  dlcs?: { id: number; name: string }[];
-  expansions?: { id: number; name: string }[];
-  similar_games?: { id: number; name: string }[];
+  dlcs?: { id: number; name: string; cover?: { url: string }; first_release_date?: number }[];
+  expansions?: { id: number; name: string; cover?: { url: string }; first_release_date?: number }[];
+  similar_games?: { id: number; name: string; cover?: { url: string }; first_release_date?: number }[];
 }
 
 interface LibraryEntryData {
   id: string;
   status: string;
-  userRating: number | null;
   hoursPlayed: number | null;
   hoursTotal: number | null;
+  durationSource: string | null;
   playingDevice: string | null;
   steamDeck: string | null;
   priority: number;
@@ -387,12 +604,26 @@ interface GameDetail {
 
 const route = useRoute();
 const { fetchApi } = useApi();
+const libraryStore = useLibraryStore();
+const { storeLabel, STORE_CODES } = useStoreLabel();
+const { push: toast } = useToast();
 
 const game = ref<GameDetail | null>(null);
 const libraryEntry = ref<LibraryEntryData | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const lightboxUrl = ref('');
+const adding = ref(false);
+const removing = ref(false);
+const savingField = ref(false);
+const savedFlash = ref(false);
+
+const showAddForm = ref(false);
+const newEntryStatus = ref('BACKLOG');
+const newEntryHoursTotal = ref<number | null>(null);
+const newEntryStores = ref<string[]>([]);
+const newEntrySteamDeck = ref('');
+const newEntryNotes = ref('');
 
 function openLightbox(url: string) {
   lightboxUrl.value = url;
@@ -408,6 +639,34 @@ const publishers = computed(() =>
 
 function screenshotUrl(rawUrl: string) {
   return rawUrl.startsWith('//') ? `https:${rawUrl.replace('t_thumb', 't_screenshot_big')}` : rawUrl.replace('t_thumb', 't_screenshot_big');
+}
+
+function artworkUrl(rawUrl: string) {
+  return rawUrl.startsWith('//') ? `https:${rawUrl.replace('t_thumb', 't_cover_big')}` : rawUrl.replace('t_thumb', 't_cover_big');
+}
+
+function relatedCoverUrl(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  return rawUrl.startsWith('//') ? `https:${rawUrl.replace('t_thumb', 't_cover_big')}` : rawUrl.replace('t_thumb', 't_cover_big');
+}
+
+function relatedYear(timestamp?: number): number | null {
+  if (!timestamp) return null;
+  return new Date(timestamp * 1000).getFullYear();
+}
+
+async function navigateToRelated(igdbId: number, name: string) {
+  try {
+    const results = await fetchApi<any[]>(`/catalog/search?q=${encodeURIComponent(name)}`);
+    const match = results?.find((r: any) => r.id === String(igdbId));
+    if (match?.dbId) {
+      navigateTo(`/game/${match.dbId}`);
+    } else {
+      navigateTo(`/search?q=${encodeURIComponent(name)}`);
+    }
+  } catch {
+    navigateTo(`/search?q=${encodeURIComponent(name)}`);
+  }
 }
 
 function websiteLabel(w: { category?: number; url: string }) {
@@ -506,6 +765,7 @@ function statusLabelShort(status: string) {
     COMPLETED: 'Completado',
     ABANDONED: 'Abandonado',
     WISHLIST: 'Wishlist',
+    OCCASIONAL: 'Ocasional',
   };
   return map[status] || status;
 }
@@ -517,6 +777,7 @@ function statusIconBg(status: string) {
     COMPLETED: 'bg-sky-950/50 border border-sky-800/40',
     ABANDONED: 'bg-rose-950/50 border border-rose-800/40',
     WISHLIST: 'bg-amber-950/50 border border-amber-800/40',
+    OCCASIONAL: 'bg-teal-950/50 border border-teal-800/40',
   };
   return map[status] || 'bg-slate-800 border border-slate-700/50';
 }
@@ -528,6 +789,7 @@ function statusIconColor(status: string) {
     COMPLETED: 'text-sky-400',
     ABANDONED: 'text-rose-400',
     WISHLIST: 'text-amber-400',
+    OCCASIONAL: 'text-teal-400',
   };
   return map[status] || 'text-slate-400';
 }
@@ -539,6 +801,7 @@ function statusTextColor(status: string) {
     COMPLETED: 'text-sky-400',
     ABANDONED: 'text-rose-400',
     WISHLIST: 'text-amber-400',
+    OCCASIONAL: 'text-teal-400',
   };
   return map[status] || 'text-slate-300';
 }
@@ -567,6 +830,7 @@ function statusLabel(status: string) {
     COMPLETED: 'Completado',
     ABANDONED: 'Abandonado',
     WISHLIST: 'Wishlist',
+    OCCASIONAL: 'Ocasional',
   };
   return map[status] || status;
 }
@@ -578,26 +842,71 @@ function statusColor(status: string) {
     COMPLETED: 'bg-sky-950/50 text-sky-400 border-sky-800/40',
     ABANDONED: 'bg-rose-950/50 text-rose-400 border-rose-800/40',
     WISHLIST: 'bg-amber-950/50 text-amber-400 border-amber-800/40',
+    OCCASIONAL: 'bg-teal-950/50 text-teal-400 border-teal-800/40',
   };
   return map[status] || 'bg-slate-800 text-slate-300 border-slate-700';
 }
 
-function storeLabel(code: string) {
-  const map: Record<string, string> = {
-    STEAM: 'Steam',
-    EPIC_GAMES: 'Epic',
-    GOG: 'GOG',
-    UBISOFT_CONNECT: 'Ubisoft',
-    XBOX_GAME_PASS: 'Game Pass',
-    PLAYSTATION_STORE: 'PS Store',
-    NINTENDO_ESHOP: 'eShop',
-    HUMBLE: 'Humble',
-    ITCH_IO: 'itch.io',
-    AMAZON_LUNA: 'Luna',
-    GEFORCE_NOW: 'GeForce NOW',
-    XBOX_CLOUD: 'xCloud',
-  };
-  return map[code] || code;
+async function saveLibraryField(field: string, value: any) {
+  if (!libraryEntry.value) return;
+  savingField.value = true;
+  savedFlash.value = false;
+  try {
+    const updated = await libraryStore.updateEntry(libraryEntry.value.id, { [field]: value });
+    libraryEntry.value = updated as any;
+    savingField.value = false;
+    savedFlash.value = true;
+    setTimeout(() => { savedFlash.value = false; }, 2000);
+  } catch (e) {
+    console.error('Error saving field:', e);
+    savingField.value = false;
+  }
+}
+
+async function addToLibrary() {
+  if (!game.value) return;
+  adding.value = true;
+  try {
+    const initial: Partial<LibraryEntryData> = {
+      status: newEntryStatus.value,
+      hoursTotal: newEntryHoursTotal.value,
+      durationSource: newEntryHoursTotal.value !== null ? 'MANUAL' : (undefined as any),
+      steamDeck: newEntrySteamDeck.value || null,
+      notes: newEntryNotes.value || null,
+      stores: newEntryStores.value.length ? newEntryStores.value.map((code) => ({ storeCode: code })) : [],
+    };
+    const entry = await libraryStore.addEntry(game.value.id, newEntryStatus.value, initial);
+    libraryEntry.value = entry as any;
+    showAddForm.value = false;
+    resetAddForm();
+    toast('Añadido a la biblioteca', 'success');
+  } catch (e) {
+    console.error('Error adding to library:', e);
+    toast('Error al añadir a la biblioteca', 'error');
+  } finally {
+    adding.value = false;
+  }
+}
+
+function resetAddForm() {
+  newEntryStatus.value = 'BACKLOG';
+  newEntryHoursTotal.value = null;
+  newEntryStores.value = [];
+  newEntrySteamDeck.value = '';
+  newEntryNotes.value = '';
+}
+
+async function removeFromLibrary() {
+  if (!libraryEntry.value) return;
+  removing.value = true;
+  try {
+    await libraryStore.removeEntry(libraryEntry.value.id);
+    libraryEntry.value = null;
+  } catch (e) {
+    console.error('Error removing from library:', e);
+  } finally {
+    removing.value = false;
+  }
 }
 
 onMounted(() => {
