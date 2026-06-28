@@ -24,10 +24,45 @@
           class="w-full pl-9 pr-4 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:border-violet-500/50 focus:outline-none transition"
         />
       </div>
-      <select v-model="statusFilter" class="px-3 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none transition">
-        <option value="">Todos</option>
-        <option v-for="s in STATUSES" :key="s" :value="s">{{ statusLabel(s) }}</option>
-      </select>
+      <div class="relative status-filter-dropdown">
+        <button
+          @click="showStatusFilter = !showStatusFilter"
+          class="px-3 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 hover:border-slate-700 transition flex items-center gap-2"
+        >
+          <span>Estados</span>
+          <span v-if="statusFilter.length" class="text-xs px-1.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300">{{ statusFilter.length }}</span>
+          <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div
+          v-if="showStatusFilter"
+          class="absolute top-full mt-1 left-0 z-20 min-w-[160px] bg-slate-900 border border-slate-700 rounded-lg shadow-xl p-2 space-y-1"
+        >
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300">
+            <input
+              type="checkbox"
+              :checked="statusFilter.length === STATUSES.length"
+              @change="toggleAllStatuses"
+              class="accent-violet-500 w-3.5 h-3.5"
+            />
+            Todos
+          </label>
+          <div class="border-t border-slate-800 my-1"></div>
+          <label
+            v-for="s in STATUSES"
+            :key="s"
+            class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300"
+          >
+            <input
+              type="checkbox"
+              v-model="statusFilter"
+              :value="s"
+              class="accent-violet-500 w-3.5 h-3.5"
+            />
+            <span class="w-2 h-2 rounded-full" :class="statusDotColor(s)"></span>
+            {{ statusLabel(s) }}
+          </label>
+        </div>
+      </div>
       <select v-model="sortBy" class="px-3 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none transition">
         <option value="title">Titulo</option>
         <option value="rating">Nota</option>
@@ -301,7 +336,8 @@ const allEntries = computed(() => libraryStore.entries);
 const loading = ref(true);
 const searchQuery = ref('');
 const searchInput = ref<HTMLInputElement | null>(null);
-const statusFilter = ref('');
+const statusFilter = ref<string[]>([...STATUSES]);
+const showStatusFilter = ref(false);
 const sortBy = ref('title');
 const selectedStores = ref<Record<string, string[]>>({});
 const activeStoreDropdown = ref<{ entryId: string; top: number; left: number } | null>(null);
@@ -325,7 +361,7 @@ const filteredEntries = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   if (q) result = result.filter(e => e.game.title.toLowerCase().includes(q));
 
-  if (statusFilter.value) result = result.filter(e => e.status === statusFilter.value);
+  result = result.filter(e => statusFilter.value.includes(e.status));
 
   result.sort((a, b) => {
     switch (sortBy.value) {
@@ -352,6 +388,26 @@ const filteredEntries = computed(() => {
 
 function statusLabel(status: string) {
   return LibraryStatusConfig[status]?.label ?? status;
+}
+
+function statusDotColor(status: string) {
+  const map: Record<string, string> = {
+    BACKLOG: 'bg-slate-400',
+    IN_PROGRESS: 'bg-emerald-400',
+    COMPLETED: 'bg-sky-400',
+    ABANDONED: 'bg-rose-400',
+    WISHLIST: 'bg-amber-400',
+    OCCASIONAL: 'bg-teal-400',
+  };
+  return map[status] || 'bg-slate-400';
+}
+
+function toggleAllStatuses() {
+  if (statusFilter.value.length === STATUSES.length) {
+    statusFilter.value = [];
+  } else {
+    statusFilter.value = [...STATUSES];
+  }
 }
 
 function statusTextColor(status: string) {
@@ -416,6 +472,9 @@ function closeStoreDropdownOnOutside(e: Event) {
   if (!target.closest('.store-dropdown')) {
     activeStoreDropdown.value = null;
   }
+  if (!target.closest('.status-filter-dropdown')) {
+    showStatusFilter.value = false;
+  }
 }
 
 function onKeyDown(e: KeyboardEvent) {
@@ -425,6 +484,7 @@ function onKeyDown(e: KeyboardEvent) {
   }
   if (e.key === 'Escape') {
     activeStoreDropdown.value = null;
+    showStatusFilter.value = false;
   }
 }
 
