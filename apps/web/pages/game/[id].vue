@@ -178,17 +178,7 @@
 
           <div>
             <label class="block text-xs text-slate-500 mb-1">Tiendas</label>
-            <div class="flex flex-wrap gap-2">
-              <label v-for="code in STORE_CODES" :key="code" class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 text-xs text-slate-400 cursor-pointer hover:bg-slate-900 transition">
-                <input
-                  v-model="newEntryStores"
-                  type="checkbox"
-                  :value="code"
-                  class="w-3.5 h-3.5 rounded border-slate-700 bg-slate-900 text-violet-500 focus:ring-violet-500/50"
-                />
-                {{ storeLabel(code) }}
-              </label>
-            </div>
+            <StoreSelect v-model="newEntryStores" />
           </div>
 
           <div class="grid grid-cols-2 gap-3">
@@ -198,6 +188,14 @@
                 <option value="">-</option>
                 <option value="Si">Sí</option>
                 <option value="No">No</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Precio</label>
+              <select v-model="newEntryIsFree" class="w-full px-2 py-1.5 bg-slate-950 border border-slate-800 rounded text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none">
+                <option :value="null">Auto</option>
+                <option :value="true">Gratis</option>
+                <option :value="false">Pagado</option>
               </select>
             </div>
           </div>
@@ -381,19 +379,32 @@
                 <option value="OCCASIONAL">Ocasional</option>
               </select>
             </div>
-            <!-- Nota (from IGDB/RAWG) -->
+            <!-- Nota (editable, guardada en el juego) -->
             <div class="flex items-center justify-between">
               <span class="text-xs text-slate-500">Nota</span>
-              <span class="text-sm text-amber-400 font-semibold">
-                {{ game.aggregatedRating ? (game.aggregatedRating / 10).toFixed(1) : '-' }}
-              </span>
+              <input
+                v-model.number="notaInput"
+                type="number"
+                min="0"
+                max="10"
+                step="0.1"
+                placeholder="-"
+                class="w-16 px-1.5 py-1 bg-slate-950 border border-slate-800 rounded text-right text-sm text-amber-400 font-semibold focus:border-violet-500/50 focus:outline-none transition"
+                @change="saveNota"
+              />
             </div>
-            <div v-if="libraryEntry.steamDeck === 'Si'" class="flex items-center justify-between">
+            <!-- Steam Deck (editable) -->
+            <div class="flex items-center justify-between">
               <span class="text-xs text-slate-500">Steam Deck</span>
-              <span class="text-xs text-emerald-400 flex items-center gap-1">
-                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M5.5 2C4.67 2 4 2.67 4 3.5v17c0 .83.67 1.5 1.5 1.5h13c.83 0 1.5-.67 1.5-1.5v-17c0-.83-.67-1.5-1.5-1.5h-13zm1 2h11v15h-11V4z"/></svg>
-                Compatible
-              </span>
+              <select
+                v-model="libraryEntry.steamDeck"
+                class="text-xs px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-slate-300 focus:border-violet-500/50 focus:outline-none transition"
+                @change="saveLibraryField('steamDeck', libraryEntry.steamDeck || null)"
+              >
+                <option value="">-</option>
+                <option value="Si">Sí</option>
+                <option value="No">No</option>
+              </select>
             </div>
             <!-- Horas totales (editable) -->
             <div class="flex items-center justify-between">
@@ -422,11 +433,23 @@
               <span class="text-xs text-slate-500">Dispositivo</span>
               <span class="text-sm text-slate-300">{{ libraryEntry.playingDevice }}</span>
             </div>
-            <div v-if="libraryEntry.stores?.length" class="flex items-center justify-between">
-              <span class="text-xs text-slate-500">Tienda</span>
-              <div class="flex flex-wrap gap-1">
-                <span v-for="s in libraryEntry.stores" :key="s.storeCode" class="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">{{ storeLabel(s.storeCode) }}</span>
-              </div>
+            <!-- Tienda (editable) -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-500 shrink-0">Tienda</span>
+              <StoreSelect v-model="editStores" class="w-40" @change="saveStores" />
+            </div>
+            <!-- Precio (editable) -->
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">Precio</span>
+              <select
+                v-model="libraryEntry.isFree"
+                class="text-xs px-2 py-1 rounded-md bg-slate-950 border border-slate-800 focus:border-violet-500/50 focus:outline-none transition"
+                :class="libraryEntry.isFree ? 'text-emerald-400' : 'text-amber-400'"
+                @change="saveLibraryField('isFree', libraryEntry.isFree)"
+              >
+                <option :value="true">Gratis</option>
+                <option :value="false">Pagado</option>
+              </select>
             </div>
             <div class="pt-3 border-t border-slate-800/50 space-y-2">
               <div v-if="libraryEntry.addedAt" class="flex items-center justify-between">
@@ -546,7 +569,6 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import { useStoreLabel } from '../../composables/useStoreLabel';
 import { useToast } from '../../composables/useToast';
 
 interface IGDBData {
@@ -580,6 +602,7 @@ interface LibraryEntryData {
   durationSource: string | null;
   playingDevice: string | null;
   steamDeck: string | null;
+  isFree: boolean;
   priority: number;
   notes: string | null;
   addedAt: string;
@@ -605,7 +628,6 @@ interface GameDetail {
 const route = useRoute();
 const { fetchApi } = useApi();
 const libraryStore = useLibraryStore();
-const { storeLabel, STORE_CODES } = useStoreLabel();
 const { push: toast } = useToast();
 
 const game = ref<GameDetail | null>(null);
@@ -623,7 +645,10 @@ const newEntryStatus = ref('BACKLOG');
 const newEntryHoursTotal = ref<number | null>(null);
 const newEntryStores = ref<string[]>([]);
 const newEntrySteamDeck = ref('');
+const newEntryIsFree = ref<boolean | null>(null);
 const newEntryNotes = ref('');
+const notaInput = ref<number | null>(null);
+const editStores = ref<string[]>([]);
 
 function openLightbox(url: string) {
   lightboxUrl.value = url;
@@ -816,6 +841,10 @@ async function loadGame() {
     ]);
     game.value = data;
     libraryEntry.value = libData;
+    notaInput.value = data?.aggregatedRating != null
+      ? Math.round(data.aggregatedRating) / 10
+      : null;
+    editStores.value = libData?.stores?.map((s) => s.storeCode) || [];
   } catch {
     error.value = 'No se pudo cargar el juego.';
   } finally {
@@ -863,6 +892,39 @@ async function saveLibraryField(field: string, value: any) {
   }
 }
 
+async function saveStores() {
+  if (!libraryEntry.value) return;
+  try {
+    const updated = await libraryStore.updateEntry(libraryEntry.value.id, {
+      storeCodes: [...editStores.value],
+    });
+    libraryEntry.value = updated as any;
+    toast('Tiendas guardadas', 'success');
+  } catch (e) {
+    console.error('Error saving stores:', e);
+    toast('Error al guardar las tiendas', 'error');
+  }
+}
+
+async function saveNota() {
+  if (!libraryEntry.value || !game.value) return;
+  const raw = notaInput.value as number | null | '';
+  const parsed = Number(raw);
+  const rating = raw === null || raw === '' || Number.isNaN(parsed)
+    ? null
+    : Math.min(10, Math.max(0, parsed)) * 10;
+  try {
+    const updated = await libraryStore.updateEntry(libraryEntry.value.id, { aggregatedRating: rating });
+    const newRating = updated?.game?.aggregatedRating ?? rating;
+    game.value.aggregatedRating = newRating;
+    notaInput.value = newRating != null ? Math.round(newRating) / 10 : null;
+    toast('Nota guardada', 'success');
+  } catch (e) {
+    console.error('Error saving rating:', e);
+    toast('Error al guardar la nota', 'error');
+  }
+}
+
 async function addToLibrary() {
   if (!game.value) return;
   adding.value = true;
@@ -872,11 +934,13 @@ async function addToLibrary() {
       hoursTotal: newEntryHoursTotal.value,
       durationSource: newEntryHoursTotal.value !== null ? 'MANUAL' : (undefined as any),
       steamDeck: newEntrySteamDeck.value || null,
+      isFree: newEntryIsFree.value === null ? undefined : newEntryIsFree.value,
       notes: newEntryNotes.value || null,
       stores: newEntryStores.value.length ? newEntryStores.value.map((code) => ({ storeCode: code })) : [],
     };
     const entry = await libraryStore.addEntry(game.value.id, newEntryStatus.value, initial);
     libraryEntry.value = entry as any;
+    editStores.value = entry?.stores?.map((s) => s.storeCode) || [];
     showAddForm.value = false;
     resetAddForm();
     toast('Añadido a la biblioteca', 'success');
@@ -893,6 +957,7 @@ function resetAddForm() {
   newEntryHoursTotal.value = null;
   newEntryStores.value = [];
   newEntrySteamDeck.value = '';
+  newEntryIsFree.value = null;
   newEntryNotes.value = '';
 }
 

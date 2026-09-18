@@ -63,6 +63,64 @@
           </label>
         </div>
       </div>
+      <div class="relative price-filter-dropdown">
+        <button
+          @click="showPriceFilter = !showPriceFilter"
+          class="px-3 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 hover:border-slate-700 transition flex items-center gap-2"
+        >
+          <span>Precio</span>
+          <span v-if="priceFilter !== 'all'" class="text-xs px-1.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300">{{ priceFilter === 'free' ? 'Gratis' : 'Pagado' }}</span>
+          <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div
+          v-if="showPriceFilter"
+          class="absolute top-full mt-1 left-0 z-20 min-w-[160px] bg-slate-900 border border-slate-700 rounded-lg shadow-xl p-2 space-y-1"
+        >
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300">
+            <input type="radio" v-model="priceFilter" name="price-filter" value="all" class="accent-violet-500 w-3.5 h-3.5" />
+            Todos
+          </label>
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300">
+            <input type="radio" v-model="priceFilter" name="price-filter" value="free" class="accent-violet-500 w-3.5 h-3.5" />
+            Gratis
+          </label>
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300">
+            <input type="radio" v-model="priceFilter" name="price-filter" value="paid" class="accent-violet-500 w-3.5 h-3.5" />
+            Pagado
+          </label>
+        </div>
+      </div>
+      <div class="relative steamdeck-filter-dropdown">
+        <button
+          @click="showSteamDeckFilter = !showSteamDeckFilter"
+          class="px-3 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 hover:border-slate-700 transition flex items-center gap-2"
+        >
+          <span>Steam Deck</span>
+          <span v-if="steamDeckFilter !== 'all'" class="text-xs px-1.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300">{{ steamDeckFilter === 'unset' ? 'Sin marcar' : steamDeckFilter }}</span>
+          <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div
+          v-if="showSteamDeckFilter"
+          class="absolute top-full mt-1 left-0 z-20 min-w-[160px] bg-slate-900 border border-slate-700 rounded-lg shadow-xl p-2 space-y-1"
+        >
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300">
+            <input type="radio" v-model="steamDeckFilter" name="steamdeck-filter" value="all" class="accent-violet-500 w-3.5 h-3.5" />
+            Todos
+          </label>
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300">
+            <input type="radio" v-model="steamDeckFilter" name="steamdeck-filter" value="Si" class="accent-violet-500 w-3.5 h-3.5" />
+            Si
+          </label>
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300">
+            <input type="radio" v-model="steamDeckFilter" name="steamdeck-filter" value="No" class="accent-violet-500 w-3.5 h-3.5" />
+            No
+          </label>
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer text-xs text-slate-300">
+            <input type="radio" v-model="steamDeckFilter" name="steamdeck-filter" value="unset" class="accent-violet-500 w-3.5 h-3.5" />
+            Sin marcar
+          </label>
+        </div>
+      </div>
       <div class="relative">
         <select v-model="sortBy" class="pl-3 pr-10 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none transition appearance-none">
           <option value="title">Titulo</option>
@@ -91,6 +149,7 @@
             <th class="text-left px-3 py-2.5 w-28"><div class="h-3 bg-slate-800 rounded w-16 animate-pulse"/></th>
             <th class="text-left px-3 py-2.5 min-w-[160px]"><div class="h-3 bg-slate-800 rounded w-24 animate-pulse"/></th>
             <th class="text-center px-3 py-2.5 w-20"><div class="h-3 bg-slate-800 rounded w-12 mx-auto animate-pulse"/></th>
+            <th class="text-center px-3 py-2.5 w-20"><div class="h-3 bg-slate-800 rounded w-12 mx-auto animate-pulse"/></th>
             <th class="text-center px-3 py-2.5 w-16"><div class="h-3 bg-slate-800 rounded w-8 mx-auto animate-pulse"/></th>
           </tr>
         </thead>
@@ -104,6 +163,7 @@
             <td class="px-3 py-2"><div class="h-8 bg-slate-800 rounded w-full animate-pulse"/></td>
             <td class="px-3 py-2"><div class="h-8 bg-slate-800 rounded w-full animate-pulse"/></td>
             <td class="px-3 py-2"><div class="h-8 bg-slate-800 rounded w-full animate-pulse"/></td>
+            <td class="px-3 py-2"><div class="h-8 bg-slate-800 rounded w-16 mx-auto animate-pulse"/></td>
             <td class="px-3 py-2"><div class="h-8 bg-slate-800 rounded w-16 mx-auto animate-pulse"/></td>
             <td class="px-3 py-2"><div class="h-8 bg-slate-800 rounded w-10 mx-auto animate-pulse"/></td>
           </tr>
@@ -137,6 +197,7 @@
             <th class="text-left px-3 py-2.5 font-semibold text-slate-400 uppercase tracking-wider text-xs whitespace-nowrap w-28">Estado</th>
             <th class="text-left px-3 py-2.5 font-semibold text-slate-400 uppercase tracking-wider text-xs whitespace-nowrap min-w-[160px]">Comentario</th>
             <th class="text-center px-3 py-2.5 font-semibold text-slate-400 uppercase tracking-wider text-xs whitespace-nowrap w-20">SteamDeck</th>
+            <th class="text-center px-3 py-2.5 font-semibold text-slate-400 uppercase tracking-wider text-xs whitespace-nowrap w-20">Gratis</th>
             <th class="text-center px-3 py-2.5 font-semibold text-slate-400 uppercase tracking-wider text-xs whitespace-nowrap w-16">Acciones</th>
           </tr>
         </thead>
@@ -173,11 +234,16 @@
               />
             </td>
 
-            <!-- Rating (from IGDB/RAWG) -->
+            <!-- Rating (editable, persisted on the game) -->
             <td class="px-3 py-2 text-center">
-              <span class="text-amber-400 font-semibold">
-                {{ entry.game.aggregatedRating ? (entry.game.aggregatedRating / 10).toFixed(1) : '-' }}
-              </span>
+              <input
+                :value="entry.game.aggregatedRating != null ? (entry.game.aggregatedRating / 10).toFixed(1) : ''"
+                type="number"
+                min="0" max="10" step="0.1"
+                placeholder="-"
+                class="w-14 px-1.5 py-1 bg-slate-950 border border-slate-800 rounded text-center text-amber-400 font-semibold text-xs focus:border-violet-500/50 focus:outline-none transition"
+                @change="saveRating(entry.id, $event)"
+              />
             </td>
 
             <!-- Duration (editable) -->
@@ -251,6 +317,22 @@
               </div>
             </td>
 
+            <!-- Gratis (editable select) -->
+            <td class="px-3 py-2 text-center">
+              <div class="relative inline-block">
+                <select
+                  v-model="entry.isFree"
+                  class="px-1.5 pr-5 py-1 bg-slate-950 border border-slate-800 rounded text-xs focus:border-violet-500/50 focus:outline-none transition appearance-none cursor-pointer"
+                  :class="entry.isFree ? 'text-emerald-400' : 'text-amber-400'"
+                  @change="saveField(entry.id, { isFree: entry.isFree })"
+                >
+                  <option :value="true">Gratis</option>
+                  <option :value="false">Pagado</option>
+                </select>
+                <svg class="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </div>
+            </td>
+
             <!-- Actions -->
             <td class="px-3 py-2 text-center">
               <button
@@ -319,6 +401,7 @@ interface LibraryEntry {
   durationSource: string | null;
   playingDevice: string | null;
   steamDeck: string | null;
+  isFree: boolean;
   priority: number;
   notes: string | null;
   stores: { storeCode: string }[];
@@ -341,6 +424,10 @@ const searchQuery = ref('');
 const searchInput = ref<HTMLInputElement | null>(null);
 const statusFilter = ref<string[]>([...STATUSES]);
 const showStatusFilter = ref(false);
+const priceFilter = ref<'all' | 'free' | 'paid'>('all');
+const steamDeckFilter = ref<'all' | 'Si' | 'No' | 'unset'>('all');
+const showPriceFilter = ref(false);
+const showSteamDeckFilter = ref(false);
 const sortBy = ref('title');
 const selectedStores = ref<Record<string, string[]>>({});
 const activeStoreDropdown = ref<{ entryId: string; top: number; left: number } | null>(null);
@@ -365,6 +452,13 @@ const filteredEntries = computed(() => {
   if (q) result = result.filter(e => e.game.title.toLowerCase().includes(q));
 
   result = result.filter(e => statusFilter.value.includes(e.status));
+
+  if (priceFilter.value === 'free') result = result.filter(e => e.isFree);
+  else if (priceFilter.value === 'paid') result = result.filter(e => !e.isFree);
+
+  if (steamDeckFilter.value === 'Si') result = result.filter(e => e.steamDeck === 'Si');
+  else if (steamDeckFilter.value === 'No') result = result.filter(e => e.steamDeck === 'No');
+  else if (steamDeckFilter.value === 'unset') result = result.filter(e => !e.steamDeck);
 
   result.sort((a, b) => {
     switch (sortBy.value) {
@@ -452,6 +546,17 @@ async function fetchAll() {
   }
 }
 
+async function saveRating(entryId: string, e: Event) {
+  const input = e.target as HTMLInputElement;
+  const raw = input.value.trim();
+  const parsed = Number(raw);
+  const rating = raw === '' || Number.isNaN(parsed)
+    ? null
+    : Math.min(10, Math.max(0, parsed)) * 10;
+  input.value = rating != null ? (rating / 10).toFixed(1) : '';
+  await saveField(entryId, { aggregatedRating: rating });
+}
+
 async function saveField(entryId: string, updates: Record<string, any>) {
   try {
     await libraryStore.updateEntry(entryId, updates);
@@ -478,6 +583,12 @@ function closeStoreDropdownOnOutside(e: Event) {
   if (!target.closest('.status-filter-dropdown')) {
     showStatusFilter.value = false;
   }
+  if (!target.closest('.price-filter-dropdown')) {
+    showPriceFilter.value = false;
+  }
+  if (!target.closest('.steamdeck-filter-dropdown')) {
+    showSteamDeckFilter.value = false;
+  }
 }
 
 function onKeyDown(e: KeyboardEvent) {
@@ -488,6 +599,8 @@ function onKeyDown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     activeStoreDropdown.value = null;
     showStatusFilter.value = false;
+    showPriceFilter.value = false;
+    showSteamDeckFilter.value = false;
   }
 }
 

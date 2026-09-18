@@ -80,6 +80,12 @@
           <div class="flex items-center gap-2 mb-2 text-[10px]">
             <span v-if="entry.game.releaseYear" class="text-slate-500">{{ entry.game.releaseYear }}</span>
             <span
+              class="px-1.5 py-0.5 rounded-md font-bold border"
+              :class="entry.isFree ? 'text-emerald-300 bg-emerald-950/80 border-emerald-800/60' : 'text-amber-300 bg-amber-950/80 border-amber-800/60'"
+            >
+              {{ entry.isFree ? 'Gratis' : 'Pagado' }}
+            </span>
+            <span
               v-for="s in entry.stores.slice(0, 3)"
               :key="s.storeCode"
               class="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700/50"

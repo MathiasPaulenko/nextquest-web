@@ -9,6 +9,7 @@ export const STORE_CODES = [
   'UBISOFT_CONNECT',
   'HUMBLE',
   'ITCH_IO',
+  'AMAZON_GAMES',
 ] as const;
 
 export type StoreCode = (typeof STORE_CODES)[number];
@@ -29,6 +30,7 @@ const STORE_LABELS: Record<string, string> = {
   UBISOFT_CONNECT: 'Ubisoft',
   HUMBLE: 'Humble',
   ITCH_IO: 'itch.io',
+  AMAZON_GAMES: 'Amazon Games',
   AMAZON_LUNA: 'Luna',
   GEFORCE_NOW: 'GeForce NOW',
   XBOX_CLOUD: 'xCloud',

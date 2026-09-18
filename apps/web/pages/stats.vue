@@ -157,6 +157,25 @@
               </div>
             </div>
           </div>
+
+          <!-- Precio -->
+          <div class="p-5 rounded-xl bg-slate-900/60 border border-slate-800">
+            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Precio</h2>
+            <div class="space-y-3">
+              <div v-for="[label, count] in priceCounts" :key="label" class="flex items-center gap-3">
+                <span class="w-24 text-xs text-slate-400">{{ label }}</span>
+                <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    class="h-full rounded-full"
+                    :class="label === 'Gratis' ? 'bg-emerald-500' : 'bg-amber-500'"
+                    :style="{ width: totalGames ? `${(count / totalGames) * 100}%` : '0%' }"
+                    :title="`${count} juegos (${percent(count)}%)`"
+                  />
+                </div>
+                <span class="w-16 text-right text-xs text-slate-300">{{ count }} ({{ percent(count) }}%)</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Top rated -->
@@ -267,6 +286,14 @@ const genreCounts = computed(() => {
     }
   }
   return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 10);
+});
+
+const priceCounts = computed(() => {
+  const map: Record<string, number> = { 'Gratis': 0, 'Pagado': 0 };
+  for (const e of filteredEntries.value) {
+    map[e.isFree ? 'Gratis' : 'Pagado']++;
+  }
+  return Object.entries(map);
 });
 
 const steamDeckCounts = computed(() => {

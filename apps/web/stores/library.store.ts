@@ -11,6 +11,7 @@ export interface LibraryEntry {
   durationSource: string | null;
   playingDevice: string | null;
   steamDeck: string | null;
+  isFree: boolean;
   priority: number;
   addedAt: string;
   startedAt: string | null;
@@ -31,6 +32,11 @@ export interface LibraryEntry {
 }
 
 const STATUSES = ['ALL', 'BACKLOG', 'IN_PROGRESS', 'COMPLETED', 'ABANDONED', 'OCCASIONAL'] as const;
+
+type EntryInput = Partial<LibraryEntry> & {
+  aggregatedRating?: number | null;
+  storeCodes?: string[];
+};
 
 export const useLibraryStore = defineStore('library', () => {
   const entries = ref<LibraryEntry[]>([]);
@@ -64,7 +70,7 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
-  async function addEntry(gameId: string, status: string, initial?: Partial<LibraryEntry>) {
+  async function addEntry(gameId: string, status: string, initial?: EntryInput) {
     isLoading.value = true;
     try {
       const payload: Record<string, any> = { gameId, status };
@@ -72,6 +78,8 @@ export const useLibraryStore = defineStore('library', () => {
       if (initial?.durationSource !== undefined) payload.durationSource = initial.durationSource;
       if (initial?.steamDeck !== undefined) payload.steamDeck = initial.steamDeck;
       if (initial?.notes !== undefined) payload.notes = initial.notes;
+      if (initial?.aggregatedRating !== undefined) payload.aggregatedRating = initial.aggregatedRating;
+      if (initial?.isFree !== undefined) payload.isFree = initial.isFree;
       if (initial?.stores?.length) payload.storeCodes = initial.stores.map((s) => s.storeCode);
 
       const data = await fetchApi<LibraryEntry>('/library', {
@@ -88,7 +96,7 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
-  async function updateEntry(entryId: string, updates: Partial<LibraryEntry>) {
+  async function updateEntry(entryId: string, updates: EntryInput) {
     isLoading.value = true;
     try {
       const data = await fetchApi<LibraryEntry>(`/library/${entryId}`, {

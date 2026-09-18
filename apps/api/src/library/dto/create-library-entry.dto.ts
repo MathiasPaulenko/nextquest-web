@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsInt, IsNumber, Min, Max } from 'class-validator';
+import { IsString, IsOptional, IsInt, IsNumber, IsBoolean, Min, Max } from 'class-validator';
 
 export class CreateLibraryEntryDto {
   @IsString()
@@ -36,6 +36,16 @@ export class CreateLibraryEntryDto {
   @IsOptional()
   @IsString()
   steamDeck?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  aggregatedRating?: number | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isFree?: boolean;
 
   @IsOptional()
   storeCodes?: string[];

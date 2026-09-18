@@ -69,6 +69,7 @@ model LibraryEntry {
   durationSource  String?
   playingDevice   String?
   steamDeck       String?
+  isFree          Boolean  @default(true)
   priority        Int      @default(3)
   addedAt         DateTime @default(now())
   startedAt       DateTime?

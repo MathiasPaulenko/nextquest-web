@@ -14,6 +14,7 @@ const VALID_STORE_CODES = new Set([
   'UBISOFT_CONNECT',
   'HUMBLE',
   'ITCH_IO',
+  'AMAZON_GAMES',
 ]);
 
 function validateStoreCodes(codes?: string[]): string[] {
@@ -23,6 +24,11 @@ function validateStoreCodes(codes?: string[]): string[] {
     throw new BadRequestException({ code: 'INVALID_STORE_CODES', stores: invalid });
   }
   return codes;
+}
+
+// Games owned on Steam are treated as paid; anything else is treated as free
+function deriveIsFree(storeCodes?: string[]): boolean {
+  return !(storeCodes || []).includes('STEAM');
 }
 
 const GAME_INCLUDE = {
@@ -60,6 +66,13 @@ export class LibraryService {
       ? 'MANUAL'
       : dto.durationSource;
 
+    if (dto.aggregatedRating !== undefined) {
+      await this.prisma.game.update({
+        where: { id: dto.gameId },
+        data: { aggregatedRating: dto.aggregatedRating },
+      });
+    }
+
     return this.prisma.libraryEntry.create({
       data: {
         gameId: dto.gameId,
@@ -69,6 +82,7 @@ export class LibraryService {
         durationSource,
         playingDevice: dto.playingDevice,
         steamDeck: dto.steamDeck,
+        isFree: dto.isFree ?? deriveIsFree(dto.storeCodes),
         priority: dto.priority ?? 3,
         notes: dto.notes,
         stores: {
@@ -97,6 +111,9 @@ export class LibraryService {
         deleteMany: {},
         create: dto.storeCodes.map((code) => ({ storeCode: code })),
       };
+      if (dto.isFree === undefined) {
+        data.isFree = deriveIsFree(dto.storeCodes);
+      }
     }
     if (dto.releaseYear !== undefined) {
       data.game = { update: { releaseYear: dto.releaseYear } };
@@ -104,8 +121,12 @@ export class LibraryService {
     if (dto.title !== undefined) {
       data.game = { update: { ...(data.game?.update || {}), title: dto.title } };
     }
+    if (dto.aggregatedRating !== undefined) {
+      data.game = { update: { ...(data.game?.update || {}), aggregatedRating: dto.aggregatedRating } };
+    }
     delete data.releaseYear;
     delete data.title;
+    delete data.aggregatedRating;
     delete data.storeCodes;
 
     return this.prisma.libraryEntry.update({

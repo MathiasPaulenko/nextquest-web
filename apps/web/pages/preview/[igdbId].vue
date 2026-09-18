@@ -95,17 +95,15 @@
         <!-- Action buttons -->
         <div class="flex flex-wrap gap-3">
           <button
-            v-if="!game.dbId"
-            @click="addToLibrary"
-            :disabled="adding"
+            v-if="!game.dbId && !showAddForm"
+            @click="openAddForm"
             class="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-sm transition-colors"
           >
-            <svg v-if="!adding" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            <IconSpinner v-else class="w-5 h-5" />
-            {{ adding ? 'Añadiendo...' : 'Añadir a mi biblioteca' }}
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            Añadir a mi biblioteca
           </button>
           <NuxtLink
-            v-else
+            v-else-if="game.dbId"
             :to="`/game/${game.dbId}`"
             class="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 border border-violet-600/30 text-violet-300 font-medium text-sm transition-colors"
           >
@@ -118,6 +116,67 @@
           >
             Seguir buscando
           </NuxtLink>
+        </div>
+      </div>
+    </div>
+
+    <!-- Añadir a biblioteca -->
+    <div v-if="showAddForm && !game.dbId" class="px-4 mb-6">
+      <div class="max-w-md mx-auto rounded-xl border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Tienda</label>
+          <StoreSelect v-model="newEntryStores" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Puntuación (0-10)</label>
+            <input
+              v-model.number="newEntryRating"
+              type="number"
+              min="0"
+              max="10"
+              step="0.1"
+              placeholder="Sin nota"
+              class="w-24 px-2 py-1.5 bg-slate-950 border border-slate-800 rounded text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none"
+            />
+            <p v-if="game.aggregatedRating" class="text-[10px] text-slate-500 mt-1">IGDB: {{ (game.aggregatedRating / 10).toFixed(1) }}</p>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Steam Deck</label>
+            <select v-model="newEntrySteamDeck" class="w-full px-2 py-1.5 bg-slate-950 border border-slate-800 rounded text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none">
+              <option value="">-</option>
+              <option value="Si">Sí</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Precio</label>
+          <select v-model="newEntryIsFree" class="w-full px-2 py-1.5 bg-slate-950 border border-slate-800 rounded text-sm text-slate-300 focus:border-violet-500/50 focus:outline-none">
+            <option :value="null">Auto</option>
+            <option :value="true">Gratis</option>
+            <option :value="false">Pagado</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button
+            @click="addToLibrary"
+            :disabled="adding"
+            class="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-sm transition-colors"
+          >
+            <IconSpinner v-if="adding" class="w-4 h-4" />
+            <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            {{ adding ? 'Añadiendo...' : 'Añadir' }}
+          </button>
+          <button
+            @click="showAddForm = false"
+            class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition-colors"
+          >
+            Cancelar
+          </button>
         </div>
       </div>
     </div>
@@ -239,6 +298,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
+import { useToast } from '../../composables/useToast';
 
 interface IGDBData {
   storyline?: string;
@@ -273,12 +333,18 @@ interface PreviewGame {
 const route = useRoute();
 const { fetchApi } = useApi();
 const libraryStore = useLibraryStore();
+const { push: toast } = useToast();
 
 const game = ref<PreviewGame | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const lightboxUrl = ref('');
 const adding = ref(false);
+const showAddForm = ref(false);
+const newEntryStores = ref<string[]>([]);
+const newEntryRating = ref<number | null>(null);
+const newEntrySteamDeck = ref('');
+const newEntryIsFree = ref<boolean | null>(null);
 
 const igdb = computed(() => game.value?.igdb);
 const developers = computed(() =>
@@ -331,6 +397,13 @@ async function loadGame() {
   }
 }
 
+function openAddForm() {
+  newEntryRating.value = game.value?.aggregatedRating != null
+    ? Math.round(game.value.aggregatedRating) / 10
+    : null;
+  showAddForm.value = true;
+}
+
 async function addToLibrary() {
   if (!game.value) return;
   adding.value = true;
@@ -338,11 +411,22 @@ async function addToLibrary() {
     const imported = await fetchApi<PreviewGame>(`/catalog/import/${game.value.externalId}`, { method: 'POST' });
     const dbId = imported?.id || imported?.dbId;
     if (dbId) {
-      await libraryStore.addEntry(dbId, 'BACKLOG');
+      const raw = newEntryRating.value as number | null | '';
+      const parsed = Number(raw);
+      const rating = raw === null || raw === '' || Number.isNaN(parsed)
+        ? null
+        : Math.min(10, Math.max(0, parsed)) * 10;
+      await libraryStore.addEntry(dbId, 'BACKLOG', {
+        stores: newEntryStores.value.map((code) => ({ storeCode: code })),
+        aggregatedRating: rating,
+        steamDeck: newEntrySteamDeck.value || null,
+        isFree: newEntryIsFree.value === null ? undefined : newEntryIsFree.value,
+      });
+      toast('Añadido a la biblioteca', 'success');
       navigateTo(`/game/${dbId}`);
     }
-  } catch (e) {
-    alert('Error al añadir a la biblioteca');
+  } catch {
+    toast('Error al añadir a la biblioteca', 'error');
   } finally {
     adding.value = false;
   }
