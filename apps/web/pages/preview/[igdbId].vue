@@ -358,8 +358,8 @@ function screenshotUrl(rawUrl: string) {
   return rawUrl.startsWith('//') ? `https:${rawUrl.replace('t_thumb', 't_screenshot_big')}` : rawUrl.replace('t_thumb', 't_screenshot_big');
 }
 
-function relatedCoverUrl(rawUrl?: string): string | null {
-  if (!rawUrl) return null;
+function relatedCoverUrl(rawUrl?: string): string | undefined {
+  if (!rawUrl) return undefined;
   return rawUrl.startsWith('//') ? `https:${rawUrl.replace('t_thumb', 't_cover_big')}` : rawUrl.replace('t_thumb', 't_cover_big');
 }
 

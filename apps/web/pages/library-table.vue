@@ -260,7 +260,7 @@
 
             <!-- Ratio -->
             <td class="px-3 py-2 text-center text-slate-400 text-xs">
-              {{ entry.game.aggregatedRating && effectiveDuration(entry) ? (entry.game.aggregatedRating / 10 / effectiveDuration(entry)).toFixed(2) : '-' }}
+              {{ entry.game.aggregatedRating && effectiveDuration(entry) ? (entry.game.aggregatedRating / 10 / effectiveDuration(entry)!).toFixed(2) : '-' }}
             </td>
 
             <!-- Tienda (stores editable dropdown) -->
