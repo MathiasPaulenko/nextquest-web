@@ -18,6 +18,9 @@ jobs:
         with:
           version: 9
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @nextquest/api exec prisma generate
+        env:
+          DATABASE_URL: file:./dev.db
       - run: pnpm run typecheck
 
   build:
@@ -31,6 +34,9 @@ jobs:
         with:
           version: 9
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @nextquest/api exec prisma generate
+        env:
+          DATABASE_URL: file:./dev.db
       - run: pnpm run build
 
   test-recommender:
@@ -44,5 +50,5 @@ jobs:
         with:
           version: 9
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @nextquest/recommender run typecheck
+      - run: pnpm exec turbo run typecheck --filter=@nextquest/recommender
       # TODO: añadir vitest tests cuando se implementen
