@@ -49,10 +49,10 @@ $ports = @(3000, 3001)
 foreach ($port in $ports) {
     $conn = netstat -ano | Select-String ":$port\s+.*LISTENING"
     if ($conn) {
-        $pid = ($conn -split '\s+')[-1]
-        if ($pid -match '^\d+$') {
-            Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
-            Write-Ok "Killed process $pid on port $port"
+        $procId = ($conn -split '\s+')[-1]
+        if ($procId -match '^\d+$') {
+            Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+            Write-Ok "Killed process $procId on port $port"
         }
     }
 }
